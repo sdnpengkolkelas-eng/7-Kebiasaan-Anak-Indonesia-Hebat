@@ -6028,10 +6028,23 @@ select { -webkit-font-smoothing: antialiased; }
   }
   #page-teacher .overview-stats-grid { gap: 14px 18px; }
   #page-teacher .overview-chart-layout {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    grid-template-columns: minmax(120px, 140px) minmax(130px, 1fr);
+    align-items: center;
+    gap: 8px;
   }
-  #page-teacher .overview-chart-legend { width: min(240px, 100%); }
+  #page-teacher .overview-donut-wrap {
+    width: 140px;
+    height: 140px;
+  }
+  #page-teacher .overview-donut { width: 118px; }
+  #page-teacher .overview-chart-legend {
+    width: 100%;
+    min-width: 130px;
+  }
+  #page-teacher .overview-chart-stat {
+    gap: 4px;
+    font-size: .66rem;
+  }
 }
 #page-teacher .tab-bar {
   width: auto;
@@ -8800,6 +8813,8 @@ async function doTeacherLogin() {
   try { updateHero(); } catch(e) { /* ignore */ }
 
   switchTeacherTab('overview');
+  const overviewDateOnLogin = document.getElementById('overview-date');
+  if (overviewDateOnLogin) overviewDateOnLogin.value = todayStr();
 }
 
 async function doTeacherLogout() {
@@ -8945,6 +8960,10 @@ function importBackup(e) {
 function switchTeacherTab(tab) {
   if (activeTeacherTab === tab) return;
   activeTeacherTab = tab;
+  if (tab === 'overview') {
+    const overviewDateEl = document.getElementById('overview-date');
+    if (overviewDateEl && !overviewDateEl.value) overviewDateEl.value = todayStr();
+  }
   const tabBar = document.getElementById('teacher-tab-bar');
   const panel = document.getElementById('teacher-panel');
   if (tabBar) {
