@@ -2179,25 +2179,49 @@ tbody tr:last-child td { border-bottom: none; }
   box-shadow: 0 24px 54px rgba(13, 73, 102, 0.18);
 }
 .loading-spinner {
-  width: 62px;
-  height: 62px;
-  border: 4px solid rgba(255, 255, 255, 0.26);
-  border-top-color: #ffffff;
-  border-right-color: #d8f5ff;
-  border-bottom-color: #7ad6ef;
+  --progress: 18%;
+  width: 86px;
+  height: 86px;
+  border: 0;
   border-radius: 50%;
-  animation: spin 1s linear infinite;
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08), 0 0 18px rgba(255, 255, 255, 0.18);
+  background: conic-gradient(#2ca9d8 var(--progress), #dbeaf1 0);
+  box-shadow: 0 10px 28px rgba(13, 74, 105, 0.18);
   position: relative;
+  display: grid;
+  place-items: center;
 }
 .loading-spinner::before {
   content: '';
   position: absolute;
   inset: 8px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(44, 169, 216, 0.10);
 }
+.loading-spinner span {
+  position: relative;
+  z-index: 1;
+  color: #176f91;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.loading-spinner.is-indeterminate {
+  background: conic-gradient(from 20deg, #2ca9d8 0 24%, #dbeaf1 24% 100%);
+  animation: spin 1s linear infinite;
+}
+.loading-spinner.is-indeterminate span { animation: spinReverse 1s linear infinite; }
+.loading-welcome {
+  margin-top: 12px;
+  color: #176f91;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+.loading-welcome:not([hidden]) { display: block; animation: welcomeIn .35s ease both; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spinReverse { to { transform: rotate(-360deg); } }
+@keyframes welcomeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
@@ -5471,6 +5495,174 @@ select { -webkit-font-smoothing: antialiased; }
   width: 16px;
   height: 16px;
 }
+
+/* Modern teacher workspace */
+#page-teacher #teacher-gate {
+  min-height: 100dvh !important;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(44,169,216,.16), transparent 34%),
+    radial-gradient(circle at 85% 90%, rgba(117,105,220,.12), transparent 38%),
+    #f5f9fc;
+}
+#page-teacher #teacher-panel {
+  background: #f4f7fb;
+  min-height: 100%;
+}
+#page-teacher .teacher-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(18px);
+  background: rgba(255,255,255,.94) !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-radius: 0 0 18px 18px !important;
+  box-shadow: 0 8px 24px rgba(15,23,42,.08) !important;
+  padding: 12px 18px !important;
+}
+#page-teacher .teacher-topbar-brand {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg,#279ed5,#7569dc);
+  box-shadow: 0 8px 18px rgba(39,157,184,.22);
+}
+#page-teacher .teacher-topbar-title { color: #14253d !important; font-size: 1.05rem; }
+#page-teacher .teacher-topbar-controls { gap: 8px; }
+#page-teacher .teacher-topbar-controls .btn-game,
+#page-teacher .teacher-topbar-controls .btn-teacher-logout {
+  border: 0;
+  border-radius: 10px;
+  min-height: 36px;
+  box-shadow: none;
+}
+#page-teacher .teacher-identity {
+  margin: 18px 20px 12px;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgba(15,23,42,.06);
+}
+#page-teacher .teacher-identity-item {
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 3px solid #2ca9d8;
+}
+#page-teacher .teacher-identity-item strong {
+  display:block;
+  color:#172033;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#page-teacher .teacher-identity-label { color:#64748b; font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; }
+#page-teacher .tab-bar {
+  margin: 8px 20px 0;
+  padding: 5px;
+  background: #eaf0f6;
+  border: 0;
+  border-radius: 14px;
+  gap: 4px;
+  overflow-x:auto;
+}
+#page-teacher .tab-btn {
+  flex:1 0 auto;
+  min-height:42px;
+  border:0;
+  border-radius:10px;
+  color:#64748b;
+  background:transparent;
+  font-weight:700;
+  white-space:nowrap;
+}
+#page-teacher .tab-btn.active {
+  color:#176f91;
+  background:#ffffff;
+  box-shadow:0 5px 14px rgba(15,23,42,.10);
+}
+#page-teacher .tab-content {
+  background:transparent;
+  padding:18px 20px 28px;
+}
+#page-teacher .stats-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
+  margin-bottom:14px;
+}
+#page-teacher .stat-card {
+  background:#ffffff;
+  border:1px solid #e2e8f0;
+  border-radius:16px;
+  box-shadow:0 10px 24px rgba(15,23,42,.06);
+  color:#172033;
+  padding:16px;
+  text-align:left;
+}
+#page-teacher .stat-label { color:#64748b; font-size:.72rem; }
+#page-teacher .stat-val { color:#176f91; font-size:1.55rem; }
+#page-teacher .participation-card,
+#page-teacher .section-title + .leader-list,
+#page-teacher .table-wrap,
+#page-teacher .settings-card {
+  background:#ffffff;
+  border:1px solid #e2e8f0;
+  box-shadow:0 10px 24px rgba(15,23,42,.05);
+  color:#172033;
+}
+#page-teacher .participation-card { border-radius:16px; }
+#page-teacher .section-title { color:#172033; margin:18px 0 10px; }
+#page-teacher .leader-list {
+  border-radius:16px;
+  overflow:hidden;
+}
+#page-teacher .gate-card {
+  background:rgba(255,255,255,.96) !important;
+  border:1px solid #e2e8f0 !important;
+  box-shadow:0 24px 60px rgba(15,23,42,.14) !important;
+  color:#172033 !important;
+  border-radius:24px !important;
+  max-width:430px;
+}
+#page-teacher .gate-card .gate-icon,
+#teacher-gate .gate-card .gate-icon {
+  background: linear-gradient(135deg, #176f91, #279ed5) !important;
+  border: 2px solid #d9eff7 !important;
+  box-shadow: 0 10px 24px rgba(23,111,145,.28) !important;
+}
+#page-teacher .gate-card .gate-icon i,
+#page-teacher .gate-card .gate-icon svg,
+#teacher-gate .gate-card .gate-icon i,
+#teacher-gate .gate-card .gate-icon svg {
+  color:#ffffff !important;
+  stroke:#ffffff !important;
+  filter: drop-shadow(0 1px 1px rgba(15,23,42,.28));
+}
+#page-teacher .gate-card .gate-title { color:#172033 !important; }
+#page-teacher .gate-card .gate-sub { color:#475569 !important; }
+#page-teacher .gate-card .form-group label { color:#475569 !important; }
+#page-teacher .gate-card input {
+  background:#f8fafc !important;
+  color:#172033 !important;
+  border:1px solid #cbd5e1 !important;
+}
+#page-teacher .gate-card input::placeholder { color:#64748b !important; opacity:1; }
+@media (max-width: 767px) {
+  #page-teacher .teacher-topbar { padding:10px 12px !important; }
+  #page-teacher .teacher-topbar-brand { display:none; }
+  #page-teacher .teacher-topbar-title { font-size:.92rem; }
+  #page-teacher .teacher-topbar-controls #sync-status { display:none; }
+  #page-teacher .teacher-identity { margin:12px 12px 8px; grid-template-columns:1fr 1fr; }
+  #page-teacher .teacher-identity-item:last-child { grid-column:1 / -1; }
+  #page-teacher .tab-bar { margin:8px 12px 0; }
+  #page-teacher .tab-content { padding:14px 12px 24px; }
+  #page-teacher .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 @media (max-width: 420px) {
   .app-update-card { padding-left: 18px; padding-right: 18px; }
   .app-update-actions { grid-template-columns: 1fr; }
@@ -5583,8 +5775,11 @@ select { -webkit-font-smoothing: antialiased; }
 <!-- Loading Overlay -->
 <div class="loading-overlay" id="loading-overlay">
   <div style="text-align:center">
-    <div class="loading-spinner"></div>
+    <div class="loading-spinner" id="loading-spinner" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span id="loading-percent">0%</span>
+    </div>
     <div class="loading-text" id="loading-text">Loading...</div>
+    <div class="loading-welcome" id="loading-welcome" hidden></div>
   </div>
 </div>
 
@@ -6787,13 +6982,80 @@ function withTimeout(promise, timeoutMs, operation) {
 function showLoading(text='Loading...') {
   const overlay = document.getElementById('loading-overlay');
   const textEl = document.getElementById('loading-text');
-  textEl.textContent = text;
+  const spinner = document.getElementById('loading-spinner');
+  const percent = document.getElementById('loading-percent');
+  const welcome = document.getElementById('loading-welcome');
+  if (textEl) textEl.textContent = text;
+  if (spinner) {
+    spinner.classList.add('is-indeterminate');
+    spinner.style.setProperty('--progress', '18%');
+  }
+  if (percent) percent.textContent = '';
+  if (welcome) welcome.hidden = true;
   overlay.classList.add('active');
 }
 
 function hideLoading() {
   const overlay = document.getElementById('loading-overlay');
+  const spinner = document.getElementById('loading-spinner');
+  const welcome = document.getElementById('loading-welcome');
+  if (spinner) spinner.classList.remove('is-indeterminate');
+  if (welcome) welcome.hidden = true;
   overlay.classList.remove('active');
+}
+
+let loginProgressPromise = null;
+
+function startLoginProgress() {
+  const overlay = document.getElementById('loading-overlay');
+  const spinner = document.getElementById('loading-spinner');
+  const percent = document.getElementById('loading-percent');
+  const text = document.getElementById('loading-text');
+  const welcome = document.getElementById('loading-welcome');
+  if (!overlay || !spinner) return Promise.resolve();
+
+  spinner.classList.remove('is-indeterminate');
+  overlay.classList.add('active');
+  if (text) text.textContent = 'Memuat dashboard';
+  if (welcome) welcome.hidden = true;
+
+  spinner.style.setProperty('--progress', '0%');
+  spinner.setAttribute('aria-valuenow', '0');
+  if (percent) percent.textContent = '0%';
+
+  loginProgressPromise = new Promise(resolve => {
+    let value = 0;
+    const timer = setInterval(() => {
+      value = Math.min(100, value + 4);
+      spinner.style.setProperty('--progress', value + '%');
+      spinner.setAttribute('aria-valuenow', String(value));
+      if (percent) percent.textContent = value + '%';
+      if (value >= 100) {
+        clearInterval(timer);
+        resolve();
+      }
+    }, 24);
+  });
+  return loginProgressPromise;
+}
+
+async function finishLoginProgress(message) {
+  if (loginProgressPromise) await loginProgressPromise;
+  const spinner = document.getElementById('loading-spinner');
+  const text = document.getElementById('loading-text');
+  const welcome = document.getElementById('loading-welcome');
+  if (text) text.textContent = 'Selesai';
+  if (welcome) {
+    welcome.textContent = message;
+    welcome.hidden = false;
+  }
+  await new Promise(resolve => setTimeout(resolve, 900));
+  hideLoading();
+}
+
+async function runLoginProgress(message) {
+  startLoginProgress();
+  await finishLoginProgress(message);
 }
 
 async function applyAppUpdate(latestVersion) {
@@ -7178,7 +7440,8 @@ async function doStudentLogin() {
     return;
   }
 
-  showLoading('Memverifikasi...');
+  startLoginProgress();
+  let loginCompleted = false;
   let firebaseSignInSucceeded = false;
   try {
     const { signInWithEmailAndPassword } = window.firebaseAuthModules;
@@ -7207,6 +7470,8 @@ async function doStudentLogin() {
     currentUserRole = 'student';
     try { localStorage.setItem('currentStudentSession', JSON.stringify({ id: currentStudent.id })); } catch(e) {}
     await openJournalPage();
+    await finishLoginProgress('Selamat datang, ' + (currentStudent.name || 'Siswa') + '!');
+    loginCompleted = true;
   } catch (error) {
     console.error('Student Firebase Authentication failed:', error);
     if (firebaseSignInSucceeded) {
@@ -7225,7 +7490,7 @@ async function doStudentLogin() {
       toast('Login Firebase gagal (' + (error.code || 'error') + '). Periksa koneksi atau Authentication.', 'error');
     }
   } finally {
-    hideLoading();
+    if (!loginCompleted) hideLoading();
   }
 }
 
@@ -8011,7 +8276,8 @@ async function doTeacherLogin() {
   if (!email) { toast('Masukkan email akun guru','error'); return; }
   if (!pin) { toast('Masukkan password guru','error'); return; }
 
-  showLoading('Memverifikasi akun guru...');
+  startLoginProgress();
+  let loginCompleted = false;
   try {
     const { signInWithEmailAndPassword, signOut } = window.firebaseAuthModules;
     const credential = await signInWithEmailAndPassword(window.firebaseAuth, email, pin);
@@ -8032,12 +8298,14 @@ async function doTeacherLogin() {
     }
     await setupRealTimeListeners();
     showTeacherDashboard();
+    await finishLoginProgress('Selamat datang, Guru!');
+    loginCompleted = true;
   } catch (error) {
     console.error('Teacher Firebase Authentication failed:', error);
     toast('Email atau password guru salah.', 'error');
     return;
   } finally {
-    hideLoading();
+    if (!loginCompleted) hideLoading();
   }
   const topbarTitle = document.querySelector('.teacher-topbar-title');
   if (topbarTitle) topbarTitle.textContent = 'DASBOARD GURU';
