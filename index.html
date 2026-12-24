@@ -5508,16 +5508,26 @@ select { -webkit-font-smoothing: antialiased; }
   background: #f4f7fb;
   min-height: 100%;
 }
-#page-teacher .teacher-topbar {
+#page-teacher .teacher-header-shell {
   position: sticky;
   top: 0;
   z-index: 20;
+  background: rgba(255,255,255,.97);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 10px 28px rgba(15,23,42,.10);
+  backdrop-filter: blur(18px);
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible;
+}
+#page-teacher .teacher-topbar {
+  position: relative;
+  z-index: 1;
   backdrop-filter: blur(18px);
   background: rgba(255,255,255,.94) !important;
   border: 0 !important;
-  border-bottom: 1px solid #e2e8f0 !important;
-  border-radius: 0 0 18px 18px !important;
-  box-shadow: 0 8px 24px rgba(15,23,42,.08) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   padding: 12px 18px !important;
 }
 #page-teacher .teacher-topbar-brand {
@@ -5539,29 +5549,54 @@ select { -webkit-font-smoothing: antialiased; }
   box-shadow: none;
 }
 #page-teacher .teacher-identity {
-  margin: 18px 20px 12px;
+  margin: 0;
   padding: 14px 16px;
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0,1.35fr) minmax(0,1fr) minmax(0,.85fr);
+  column-gap: 0;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 10px 26px rgba(15,23,42,.06);
+  border: 0;
+  border-top: 1px solid #edf2f7;
+  border-radius: 0 0 22px 22px;
+  box-shadow: none;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible;
 }
 #page-teacher .teacher-identity-item {
   min-width: 0;
-  padding-left: 12px;
-  border-left: 3px solid #2ca9d8;
+  padding: 2px 18px;
+  border-left: 1px solid #dbe6ef;
+}
+#page-teacher .teacher-identity-item:first-child {
+  border-left: 0;
+  padding-left: 4px;
 }
 #page-teacher .teacher-identity-item strong {
   display:block;
   color:#172033;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  overflow-wrap:anywhere;
+  line-height:1.32;
+  white-space:normal;
+  font-family:var(--font-title);
+  font-size:.84rem;
+  font-weight:700;
+  letter-spacing:-.01em;
 }
-#page-teacher .teacher-identity-label { color:#64748b; font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; }
+#page-teacher .teacher-identity-label {
+  color:#718096;
+  font-family:var(--font-title);
+  font-size:.62rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  line-height:1.2;
+  margin-bottom:4px;
+}
+#page-teacher .teacher-identity-item:first-child strong {
+  color:#1d5f79;
+  font-size:.9rem;
+}
 #page-teacher .tab-bar {
   margin: 8px 20px 0;
   padding: 5px;
@@ -5657,8 +5692,37 @@ select { -webkit-font-smoothing: antialiased; }
   #page-teacher .teacher-topbar-brand { display:none; }
   #page-teacher .teacher-topbar-title { font-size:.92rem; }
   #page-teacher .teacher-topbar-controls #sync-status { display:none; }
-  #page-teacher .teacher-identity { margin:12px 12px 8px; grid-template-columns:1fr 1fr; }
-  #page-teacher .teacher-identity-item:last-child { grid-column:1 / -1; }
+  #page-teacher .teacher-header-shell { border-radius:0 0 18px 18px; }
+  #page-teacher .teacher-identity {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:14px;
+    row-gap:10px;
+    padding:10px 14px 12px;
+  }
+  #page-teacher .teacher-identity-item {
+    grid-column:auto;
+    padding:8px 0 0;
+    border-left:0;
+  }
+  #page-teacher .teacher-identity-item:first-child {
+    grid-column:1 / -1;
+    padding:4px 0 8px;
+    border-bottom:1px solid #edf2f7;
+  }
+  #page-teacher .teacher-identity-item:last-child {
+    grid-column:auto;
+    border-left:0;
+    border-top:0;
+    padding:8px 0 0;
+  }
+  #page-teacher .teacher-identity-item strong,
+  #page-teacher .teacher-identity-item:first-child strong {
+    font-size:.82rem;
+  }
+  #page-teacher .teacher-identity-label {
+    font-size:.58rem;
+    margin-bottom:3px;
+  }
   #page-teacher .tab-bar { margin:8px 12px 0; }
   #page-teacher .tab-content { padding:14px 12px 24px; }
   #page-teacher .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -5666,6 +5730,395 @@ select { -webkit-font-smoothing: antialiased; }
 @media (max-width: 420px) {
   .app-update-card { padding-left: 18px; padding-right: 18px; }
   .app-update-actions { grid-template-columns: 1fr; }
+}
+/* Modern teacher dashboard menu and overview */
+#page-teacher .tab-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 16px 20px 8px;
+  margin: 0;
+  overflow: visible;
+}
+#page-teacher .tab-btn {
+  min-height: 86px;
+  border: 1px solid #dbe7ef;
+  border-radius: 18px;
+  background: #fff;
+  color: #40566b;
+  box-shadow: 0 8px 20px rgba(32, 74, 104, .08);
+  flex-direction: column;
+  gap: 7px;
+  white-space: normal;
+  text-align: center;
+}
+#page-teacher .tab-btn i { color: #2b89b8; }
+#page-teacher .tab-btn.active {
+  color: #fff;
+  background: linear-gradient(135deg, #2779a7, #35a9c9);
+  border-color: transparent;
+  box-shadow: 0 12px 24px rgba(39,121,167,.24);
+}
+#page-teacher .tab-btn.active i { color: #fff; }
+#page-teacher .overview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr);
+  gap: 18px;
+  align-items: stretch;
+}
+#page-teacher .overview-date-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+#page-teacher .overview-date-label {
+  color: #17384d;
+  font-weight: 800;
+  font-size: 1rem;
+}
+#page-teacher .overview-date-caption {
+  color: #71879a;
+  font-size: .75rem;
+  margin-top: 2px;
+}
+#page-teacher .overview-summary-frame {
+  background: linear-gradient(145deg, #2ca9d8 0%, #187da8 100%);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 14px 32px rgba(44,169,216,.28);
+  padding: 22px;
+  gap: 24px;
+  grid-template-columns: 1fr;
+}
+#page-teacher .overview-stats-panel {
+  min-width: 0;
+  padding: 4px 8px 4px 2px;
+}
+#page-teacher .overview-stats-title {
+  color: #ffffff;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  margin-bottom: 16px;
+}
+#page-teacher .overview-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 28px;
+  margin: 0;
+}
+#page-teacher .overview-flat-stat {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 0 8px;
+  min-height: auto;
+  border-bottom: 1px solid rgba(255,255,255,.22);
+  overflow: visible;
+}
+#page-teacher .overview-flat-stat::before,
+#page-teacher .overview-flat-stat::after {
+  display: none;
+}
+#page-teacher .overview-summary-frame .overview-flat-stat .stat-label {
+  color: #ffffff !important;
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .02em;
+  opacity: .88;
+  line-height: 1.25;
+}
+#page-teacher .overview-summary-frame .overview-flat-stat .stat-val {
+  color: #ffffff !important;
+  font-size: 1.48rem;
+  font-weight: 800;
+  text-shadow: none;
+  margin-top: 3px;
+  line-height: 1;
+}
+#page-teacher .overview-summary-frame .overview-participation,
+#page-teacher .overview-summary-frame .overview-participation .participation-header {
+  color: #ffffff !important;
+}
+#page-teacher .overview-summary-frame .overview-participation .participation-header span {
+  color: #ffffff !important;
+  font-weight: 800;
+}
+#page-teacher .overview-participation {
+  margin-top: 22px;
+}
+#page-teacher .participation-card,
+#page-teacher .stats-grid .stat-card {
+  border: 1px solid #e1eaf1;
+  box-shadow: 0 10px 28px rgba(32,74,104,.08);
+}
+#page-teacher .overview-chart-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#page-teacher .overview-summary-frame .overview-chart-title,
+#page-teacher .overview-summary-frame .participation-header {
+  color: #ffffff;
+}
+#page-teacher .overview-summary-frame .overview-donut-center {
+  color: #17384d;
+}
+#page-teacher .overview-summary-frame .overview-donut-center small {
+  color: #71879a;
+}
+#page-teacher .overview-summary-frame .overview-chart-title {
+  color: #ffffff !important;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+#page-teacher .overview-summary-frame .overview-participation {
+  padding-top: 2px;
+  margin-top: 16px;
+}
+#page-teacher .overview-summary-frame .participation-header {
+  align-items: baseline;
+  font-size: .76rem;
+  margin-bottom: 8px;
+}
+#page-teacher .overview-summary-frame .participation-header span:last-child {
+  font-size: 1rem;
+  font-weight: 850;
+}
+#page-teacher .overview-summary-frame .prog-bar-sm {
+  background: rgba(255,255,255,.24);
+  height: 7px;
+  border-radius: 999px;
+}
+#page-teacher .overview-summary-frame .prog-bar-sm-fill {
+  background: #facc15;
+}
+#page-teacher .overview-donut {
+  width: 188px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#22c55e 0deg 0deg, #facc15 0deg 360deg);
+  position: relative;
+  box-shadow:
+    0 14px 26px rgba(15,76,106,.20),
+    inset 0 0 0 1px rgba(255,255,255,.38);
+  transform: rotate(-90deg);
+}
+#page-teacher .overview-donut-wrap {
+  position: relative;
+  width: 214px;
+  height: 214px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 8px 12px rgba(15,76,106,.13));
+}
+#page-teacher .overview-donut::after {
+  content: "";
+  position: absolute;
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 4px 12px rgba(15,76,106,.12);
+}
+#page-teacher .overview-donut::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(255,255,255,.34);
+  border-radius: 50%;
+  pointer-events: none;
+}
+#page-teacher .overview-chart-legend {
+  display: grid;
+  gap: 10px;
+  min-width: 190px;
+  margin-top: 0;
+  color: #ffffff;
+  font-size: .72rem;
+  font-weight: 650;
+}
+#page-teacher .overview-chart-layout {
+  display: grid;
+  grid-template-columns: auto minmax(190px, 1fr);
+  align-items: center;
+  gap: 26px;
+  width: 100%;
+  max-width: 560px;
+}
+#page-teacher .overview-chart-stat {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  color: #ffffff;
+  min-height: 34px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255,255,255,.22);
+}
+#page-teacher .overview-chart-stat strong {
+  font-size: .88rem;
+  font-weight: 850;
+}
+#page-teacher .legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.16);
+}
+#page-teacher .legend-filled { background: #22c55e; }
+#page-teacher .legend-empty { background: #facc15; }
+#page-teacher .legend-total { background: #ffffff; }
+#page-teacher .overview-donut-center {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  color: #17384d;
+  font-weight: 800;
+  font-size: 1.5rem;
+  transform: rotate(90deg);
+  text-shadow: none;
+}
+#page-teacher .overview-donut-center small {
+  display: block;
+  color: #71879a;
+  font-size: .68rem;
+  font-weight: 600;
+  margin-top: 2px;
+}
+#page-teacher .overview-chart-title { font-weight: 800; color: #17384d; margin-bottom: 16px; }
+#page-teacher .filler-list { display: grid; gap: 10px; }
+@media (max-width: 900px) {
+  #page-teacher .tab-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow-x: visible;
+    overflow-y: visible;
+  }
+  #page-teacher .overview-layout { grid-template-columns: 1fr; }
+  #page-teacher .overview-summary-frame { grid-template-columns: 1fr 220px; }
+}
+@media (max-width: 600px) {
+  #page-teacher .tab-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+    overflow-x: visible;
+    overflow-y: visible;
+  }
+  #page-teacher .tab-btn { min-height: 78px; font-size: .68rem; }
+  #page-teacher .overview-date-bar { align-items: flex-start; }
+  #page-teacher .overview-summary-frame {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  #page-teacher .overview-stats-grid { gap: 14px 18px; }
+  #page-teacher .overview-chart-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  #page-teacher .overview-chart-legend { width: min(240px, 100%); }
+}
+#page-teacher .tab-bar {
+  width: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#page-teacher .tab-btn {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#page-opening .opening-progress-bar,
+#page-opening .opening-progress-bar::after {
+  background: linear-gradient(90deg, #16a34a, #22c55e) !important;
+  box-shadow: 0 4px 12px rgba(34,197,94,.28) !important;
+}
+#page-opening .opening-progress {
+  background: #dcfce7 !important;
+  box-shadow: inset 0 2px 5px rgba(22,163,74,.12) !important;
+}
+.loading-overlay {
+  background: linear-gradient(135deg, rgba(31, 161, 210, 0.18) 0%, rgba(168, 222, 244, 0.28) 38%, rgba(255, 255, 255, 0.96) 100%) !important;
+}
+.loading-spinner {
+  background: conic-gradient(#16a34a var(--progress, 0%), #bbf7d0 0) !important;
+  border: 0 !important;
+  box-shadow: 0 0 18px rgba(34,197,94,.20) !important;
+}
+.loading-welcome {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #166534 !important;
+  padding: 0 !important;
+  margin-top: 14px;
+  font-size: 1.12rem;
+  letter-spacing: -.01em;
+}
+#page-teacher .teacher-identity-item strong {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal;
+  line-height: 1.35;
+}
+@media (max-width: 767px) {
+  #page-teacher .teacher-identity {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    column-gap:14px;
+    row-gap:10px;
+  }
+  #page-teacher .teacher-identity-item {
+    grid-column: auto;
+    border-left: 0;
+    border-top: 0;
+    padding: 8px 0 0;
+  }
+  #page-teacher .teacher-identity-item:first-child {
+    grid-column: 1 / -1;
+    border-top: 0;
+    border-bottom: 1px solid #edf2f7;
+    padding: 2px 0 10px;
+  }
+  #page-teacher .teacher-identity-item:last-child {
+    grid-column: auto;
+  }
+  #page-teacher .teacher-identity-item strong {
+    font-size: .78rem;
+  }
+}
+#page-teacher .overview-stats-grid {
+  align-items: start;
+}
+#page-teacher .overview-flat-stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+#page-teacher .overview-stats-panel {
+  display: flex;
+  flex-direction: column;
+}
+#page-teacher .overview-summary-frame {
+  align-items: center;
 }
 </style>
 </head>
@@ -5943,6 +6396,7 @@ select { -webkit-font-smoothing: antialiased; }
 
     <!-- PANEL -->
     <div id="teacher-panel" class="hidden" style="width: 100%;">
+      <div class="teacher-header-shell">
       <div class="teacher-topbar" style="background: linear-gradient(180deg, #edf8ff 0%, #f5fbff 100%); border: 1px solid rgba(41,157,184,0.22); border-radius: 0 0 24px 24px; box-shadow: 0 16px 32px rgba(39,157,184,0.12); min-height: 72px;">
         <div class="teacher-topbar-left">
           <button class="btn-game btn-game-cyan" id="btn-teacher-back" style="padding: 8px 12px; font-size: 0.85rem; display: none;">
@@ -5970,7 +6424,7 @@ select { -webkit-font-smoothing: antialiased; }
 
       <div class="teacher-identity" id="header-teacher" aria-label="Identitas guru">
         <div class="teacher-identity-item">
-          <span class="teacher-identity-label">Guru</span>
+          <span class="teacher-identity-label">Nama Guru</span>
           <strong id="teacher-name-display">-</strong>
         </div>
         <div class="teacher-identity-item">
@@ -5978,44 +6432,66 @@ select { -webkit-font-smoothing: antialiased; }
           <strong id="teacher-nip-display">-</strong>
         </div>
         <div class="teacher-identity-item">
-          <span class="teacher-identity-label">Tahun Ajaran</span>
+          <span class="teacher-identity-label">T.A.</span>
           <strong id="teacher-year-display">-</strong>
         </div>
+      </div>
       </div>
       
       
 
       <div class="tab-bar" id="teacher-tab-bar">
-        <button class="tab-btn active" data-tab="overview"><i data-lucide="bar-chart-2" style="width:18px;height:18px"></i>Nilai Kamu Hari Ini</button>
-        <button class="tab-btn" data-tab="students"><i data-lucide="users" style="width:18px;height:18px"></i>Database Siswa</button>
-        <button class="tab-btn" data-tab="recap"><i data-lucide="file-text" style="width:18px;height:18px"></i>Rekap</button>
-        <button class="tab-btn" data-tab="settings"><i data-lucide="settings" style="width:18px;height:18px"></i>Menu Pengaturan</button>
+        <button class="tab-btn active" data-tab="overview"><i data-lucide="layout-dashboard" style="width:20px;height:20px"></i>Ringkasan</button>
+        <button class="tab-btn" data-tab="fillers"><i data-lucide="clipboard-check" style="width:20px;height:20px"></i>Daftar Pengisi Jurnal</button>
+        <button class="tab-btn" data-tab="students"><i data-lucide="users" style="width:20px;height:20px"></i>Database Siswa</button>
+        <button class="tab-btn" data-tab="recap"><i data-lucide="file-text" style="width:20px;height:20px"></i>Rekap</button>
+        <button class="tab-btn" data-tab="settings"><i data-lucide="settings" style="width:20px;height:20px"></i>Pengaturan</button>
       </div>
       
       <!-- TAB: OVERVIEW -->
       <div id="tab-overview" class="tab-content">
-        <div class="stats-grid">
-          <div class="stat-card"><div class="stat-label">Total Siswa</div><div class="stat-val" id="t-total">0</div></div>
-          <div class="stat-card"><div class="stat-label">Jumlah Entry</div><div class="stat-val" id="t-today">0</div></div>
-          <div class="stat-card"><div class="stat-label">Rata-rata Poin</div><div class="stat-val" id="t-avg">0</div></div>
-          <div class="stat-card"><div class="stat-label">Nilai Sempurna</div><div class="stat-val" id="t-perfect">0</div></div>
-        </div>
-        
-        <div class="participation-card">
-          <div class="participation-header">
-            <span>Partisipasi Jurnal</span>
-            <span id="t-pct">0%</span>
+        <div class="overview-date-bar">
+          <div>
+            <div class="overview-date-label">Tanggal Statistik</div>
+            <div class="overview-date-caption">Data jurnal sesuai tanggal pilihan</div>
           </div>
-          <div class="prog-bar-sm">
-            <div class="prog-bar-sm-fill" id="t-prog-fill" style="width:0%"></div>
-          </div>
+          <input type="date" id="overview-date" class="form-group select" style="margin:0; width:auto; font-size:0.85rem; padding:8px 10px; font-weight:600; border-radius:10px; border:1px solid #d8e5ed;">
         </div>
-        
+
+        <div class="overview-layout overview-summary-frame">
+          <section class="overview-chart-card" aria-label="Diagram lingkaran partisipasi">
+            <div class="overview-chart-title">Partisipasi Jurnal Hari Ini</div>
+            <div class="overview-chart-layout">
+              <div class="overview-donut-wrap">
+                <div class="overview-donut" id="overview-donut">
+                  <div class="overview-donut-center"><span id="overview-donut-pct">0%</span><small>mengisi jurnal</small></div>
+                </div>
+              </div>
+              <div class="overview-chart-legend" aria-label="Keterangan diagram partisipasi">
+                <div class="overview-chart-stat"><i class="legend-dot legend-total"></i><span>Jumlah Siswa</span><strong id="chart-total-students">0</strong></div>
+                <div class="overview-chart-stat"><i class="legend-dot legend-filled"></i><span>Sudah Mengisi</span><strong id="chart-filled-students">0</strong></div>
+                <div class="overview-chart-stat"><i class="legend-dot legend-empty"></i><span>Belum Mengisi</span><strong id="chart-empty-students">0</strong></div>
+              </div>
+            </div>
+            <div hidden>
+              <span id="t-total">0</span>
+              <span id="t-today">0</span>
+              <span id="t-avg">0</span>
+              <span id="t-perfect">0</span>
+              <span id="t-pct">0%</span>
+              <span id="t-prog-fill"></span>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB: FILLERS -->
+      <div id="tab-fillers" class="tab-content hidden">
         <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
-          <span>🏆 Daftar Pengisi Jurnal</span>
-          <input type="date" id="overview-date" class="form-group select" style="margin:0; width:auto; font-size:0.85rem; padding:4px 8px; font-weight:normal; border-radius:6px; border:1px solid var(--border-color);">
+          <span>Daftar Pengisi Jurnal</span>
+          <input type="date" id="fillers-date" class="form-group select" style="margin:0; width:auto; font-size:0.85rem; padding:4px 8px; border-radius:6px;">
         </div>
-        <div class="leader-list" id="leaderboard-list"></div>
+        <div class="filler-list" id="fillers-list"></div>
       </div>
       
       <!-- TAB: STUDENTS -->
@@ -7947,11 +8423,11 @@ function updateHero() {
 
   // Populate teacher identity header (if present)
   const tNameEl = document.getElementById('teacher-name-display');
-  if (tNameEl) tNameEl.innerHTML = 'Guru: <span style="font-weight:800">' + (TEACHER_NAME || '-') + '</span>';
+  if (tNameEl) tNameEl.textContent = TEACHER_NAME || '-';
   const tNipEl = document.getElementById('teacher-nip-display');
-  if (tNipEl) tNipEl.innerHTML = 'NIP: <span style="font-weight:800">' + (TEACHER_NIP || '-') + '</span>';
+  if (tNipEl) tNipEl.textContent = TEACHER_NIP || '-';
   const tYearEl = document.getElementById('teacher-year-display');
-  if (tYearEl) tYearEl.innerHTML = 'T.A: <span style="font-weight:800">' + (SCHOOL_YEAR || '-') + '</span>';
+  if (tYearEl) tYearEl.textContent = SCHOOL_YEAR || '-';
 }
 
 // ============================================================
@@ -8238,7 +8714,7 @@ function showTeacherDashboard() {
   }
   if (tabBar) {
     tabBar.classList.remove('hidden');
-    tabBar.style.display = 'flex';
+    tabBar.style.display = 'grid';
     tabBar.style.visibility = 'visible';
     tabBar.style.opacity = '1';
   }
@@ -8473,7 +8949,7 @@ function switchTeacherTab(tab) {
   const panel = document.getElementById('teacher-panel');
   if (tabBar) {
     tabBar.classList.remove('hidden');
-    tabBar.style.display = 'flex';
+    tabBar.style.display = 'grid';
     tabBar.style.visibility = 'visible';
     tabBar.style.opacity = '1';
   }
@@ -8488,9 +8964,11 @@ function switchTeacherTab(tab) {
     b.classList.toggle('active', b.dataset.tab===tab);
   });
   document.getElementById('tab-overview').classList.toggle('hidden', tab!=='overview');
+  document.getElementById('tab-fillers').classList.toggle('hidden', tab!=='fillers');
   document.getElementById('tab-students').classList.toggle('hidden', tab!=='students');
   document.getElementById('tab-recap').classList.toggle('hidden', tab!=='recap');
   document.getElementById('tab-settings').classList.toggle('hidden', tab!=='settings');
+  document.getElementById('tab-fillers').style.display = tab==='fillers' ? 'block' : 'none';
   document.getElementById('tab-students').style.display = tab==='students' ? 'block' : 'none';
   document.getElementById('tab-overview').style.display = tab==='overview' ? 'block' : 'none';
   document.getElementById('tab-recap').style.display = tab==='recap' ? 'block' : 'none';
@@ -8506,6 +8984,7 @@ function switchTeacherTab(tab) {
   requestAnimationFrame(() => {
     if (activeTeacherTab !== tab) return;
     if (tab==='overview') renderOverview();
+    if (tab==='fillers') renderFillers();
     if (tab==='students') {
       const searchInput = document.getElementById('student-search');
       renderStudents(searchInput ? searchInput.value : '');
@@ -8525,6 +9004,45 @@ function switchTeacherTab(tab) {
 // ============================================================
 // OVERVIEW TAB
 // ============================================================
+function animateNumber(element, target, format = value => String(value)) {
+  if (!element) return;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = 0;
+  const duration = reduceMotion ? 1 : 700;
+  const startedAt = performance.now();
+
+  if (element._numberAnimation) cancelAnimationFrame(element._numberAnimation);
+  element._numberAnimation = null;
+
+  function frame(now) {
+    const progress = duration <= 1 ? 1 : Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const value = Math.round(start + (target - start) * eased);
+    element.textContent = format(value);
+    if (progress < 1) {
+      element._numberAnimation = requestAnimationFrame(frame);
+    }
+  }
+  element.textContent = format(0);
+  element._numberAnimation = requestAnimationFrame(frame);
+}
+
+function animateDonut(element, targetPercent) {
+  if (!element) return;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const duration = reduceMotion ? 1 : 900;
+  const startedAt = performance.now();
+
+  function frame(now) {
+    const progress = duration <= 1 ? 1 : Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const currentPercent = targetPercent * eased;
+    element.style.background = `conic-gradient(#22c55e 0deg ${currentPercent * 3.6}deg, #facc15 ${currentPercent * 3.6}deg 360deg)`;
+    if (progress < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 async function renderOverview() {
   const students = await getStudents();
   const journals = await getJournals();
@@ -8541,6 +9059,16 @@ async function renderOverview() {
   const pct = students.length ? Math.round(todayEntries.length/students.length*100) : 0;
   document.getElementById('t-pct').textContent = pct+'%';
   document.getElementById('t-prog-fill').style.width = pct+'%';
+  const donut = document.getElementById('overview-donut');
+  const donutPct = document.getElementById('overview-donut-pct');
+  const chartTotal = document.getElementById('chart-total-students');
+  const chartFilled = document.getElementById('chart-filled-students');
+  const chartEmpty = document.getElementById('chart-empty-students');
+  animateNumber(donutPct, pct, value => value + '%');
+  animateNumber(chartTotal, students.length);
+  animateNumber(chartFilled, todayEntries.length);
+  animateNumber(chartEmpty, Math.max(0, students.length-todayEntries.length));
+  animateDonut(donut, pct);
 
   let allPts = [];
   students.forEach(s=>{
@@ -8552,46 +9080,43 @@ async function renderOverview() {
   document.getElementById('t-avg').textContent = avg || '0';
   const perfect = allPts.filter(p=>p>=MAX_PTS).length;
   document.getElementById('t-perfect').textContent = perfect || '0';
+}
 
-  // Today's entry order
-  const lb = students.map(s=>{
-    const entry = journals[s.id+'_'+today];
-    return { 
-      ...s, 
-      hasEntry: !!entry, 
-      pts: entry ? calcEntryPts(entry) : 0,
-      time: entry && entry.updatedAt ? new Date(entry.updatedAt).getTime() : 9999999999999 
-    };
-  }).filter(s => s.hasEntry).sort((a,b)=>a.time - b.time);
-
-  const ll = document.getElementById('leaderboard-list');
-  ll.innerHTML = '';
-  if (!lb.length) {
-    ll.innerHTML = '<div style="text-align:center;color:#aaa;padding:20px">Belum ada data hari ini</div>';
+async function renderFillers() {
+  const dateEl = document.getElementById('fillers-date');
+  if (dateEl && !dateEl.value) dateEl.value = todayStr();
+  const date = dateEl ? dateEl.value : todayStr();
+  const [students, journals] = await Promise.all([getStudents(), getJournals()]);
+  const container = document.getElementById('fillers-list');
+  if (!container) return;
+  const fillers = students.map(s => ({
+    ...s,
+    entry: journals[s.id+'_'+date],
+  })).filter(s => s.entry).sort((a,b)=>{
+    const ta = a.entry.updatedAt ? new Date(a.entry.updatedAt).getTime() : 0;
+    const tb = b.entry.updatedAt ? new Date(b.entry.updatedAt).getTime() : 0;
+    return ta-tb;
+  });
+  container.innerHTML = '';
+  if (!fillers.length) {
+    container.innerHTML = '<div style="text-align:center;color:#71879a;padding:28px;background:#fff;border-radius:16px">Belum ada siswa yang mengisi jurnal pada tanggal ini.</div>';
     return;
   }
-  lb.forEach((s,i)=>{
-    const rankClass = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+  fillers.forEach((s,i)=>{
+    const d = s.entry.updatedAt ? new Date(s.entry.updatedAt) : null;
+    const time = d ? d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0') : '-';
     const item = document.createElement('div');
     item.className = 'leader-item';
-    
-    let timeStr = '';
-    if (s.time < 9999999999999) {
-      const d = new Date(s.time);
-      timeStr = d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
-    }
-
     item.innerHTML = `
-      <div class="leader-rank ${rankClass}">${i+1}</div>
+      <div class="leader-rank ${i===0?'gold':i===1?'silver':i===2?'bronze':''}">${i+1}</div>
       <div class="leader-info">
         <div class="leader-name">${s.name}</div>
-        <div class="leader-class" style="font-size:0.75rem; color:var(--text-muted)">Kelas ${s.kelas} | Jam: ${timeStr}</div>
+        <div class="leader-class" style="font-size:.75rem;color:#71879a">Kelas ${s.kelas || '-'} | Jam: ${time}</div>
       </div>
-      <div class="leader-pts">${s.pts} XP</div>
-    `;
-    ll.appendChild(item);
+      <div class="leader-pts">${calcEntryPts(s.entry)} XP</div>`;
+    container.appendChild(item);
   });
-  if (typeof lucide !== 'undefined') lucide.createIcons({ root: ll });
+  if (typeof lucide !== 'undefined') lucide.createIcons({ root: container });
 }
 
 // ============================================================
@@ -8934,7 +9459,7 @@ async function populateRecapFilter() {
     const year = date.getFullYear();
     const month = date.getMonth();
     const monthValue = `${year}-${String(month + 1).padStart(2, '0')}`;
-    const monthLabel = `${monthNames[month]} ${year}`;
+    const monthLabel = monthNames[month];
     
     const o = document.createElement('option');
     o.value = monthValue;
@@ -9730,48 +10255,17 @@ async function init() {
     setLoadProgress(100, '7 Kebiasaan Siap!');
     isDataLoaded = true;
     
-    // Auto redirect - cek session siswa yang tersimpan
+    // Setiap buka aplikasi selalu dimulai dari halaman login.
+    // Sesi akun sebelumnya tidak dipulihkan secara otomatis agar pengguna memilih akun.
     setTimeout(async () => {
       try {
         const user = window.firebaseAuth.currentUser;
-        if (user && user.uid === TEACHER_AUTH_UID) {
-          currentUserRole = 'teacher';
-          if (await forceSyncFromFirebase()) {
-            await setupRealTimeListeners();
-            showTeacherDashboard();
-            return;
-          }
+        if (user && !user.isAnonymous) {
           await window.firebaseAuthModules.signOut(window.firebaseAuth);
-        } else if (user) {
-            if (user.isAnonymous) {
-              showPage('page-login');
-              return;
-            }
-            const { ref, get } = window.rtdbModules;
-          const mappingSnapshot = await withTimeout(
-            get(ref(window.rtdb, 'auth/studentByUid/' + user.uid)),
-            5000,
-            'Memulihkan sesi siswa'
-          );
-          if (mappingSnapshot.exists()) {
-            const studentId = mappingSnapshot.val();
-            const studentSnapshot = await withTimeout(
-              get(ref(window.rtdb, 'students/' + studentId)),
-              5000,
-              'Memulihkan data siswa'
-            );
-            if (studentSnapshot.exists()) {
-              currentUserRole = 'student';
-              currentStudent = { id: studentId, ...studentSnapshot.val(), authUid: user.uid };
-              cachedStudents = [currentStudent];
-              await openJournalPage();
-              return;
-            }
-          }
-          await window.firebaseAuthModules.signOut(window.firebaseAuth);
+          await ensureFirebaseSession();
         }
-      } catch(e) {
-        console.warn('⚠️ Gagal restore session:', e);
+      } catch (e) {
+        console.warn('Gagal membersihkan sesi sebelumnya:', e);
       }
       showPage('page-login');
     }, 800);
@@ -9971,6 +10465,10 @@ function setupEventListeners() {
   const overviewDateEl = document.getElementById('overview-date');
   if (overviewDateEl) {
     overviewDateEl.addEventListener('change', renderOverview);
+  }
+  const fillersDateEl = document.getElementById('fillers-date');
+  if (fillersDateEl) {
+    fillersDateEl.addEventListener('change', renderFillers);
   }
 
   // Students tab search
