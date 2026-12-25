@@ -6155,6 +6155,7 @@ select { -webkit-font-smoothing: antialiased; }
     EmailAuthProvider,
     reauthenticateWithCredential
   } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+  import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js';
 
   // ============================================================
   // FIREBASE CONFIGURATION
@@ -6176,6 +6177,8 @@ select { -webkit-font-smoothing: antialiased; }
   const auth = getAuth(app);
   const provisioningApp = initializeApp(firebaseConfig, 'studentProvisioning');
   const provisioningAuth = getAuth(provisioningApp);
+  const functions = getFunctions(app, 'asia-southeast1');
+  const resetStudentPasswordCallable = httpsCallable(functions, 'resetStudentPassword');
 
   // Make RTDB available globally
   window.rtdb = db;
@@ -6192,6 +6195,7 @@ select { -webkit-font-smoothing: antialiased; }
     reauthenticateWithCredential
   };
   window.firebaseProvisioningAuth = provisioningAuth;
+  window.resetStudentPasswordCallable = resetStudentPasswordCallable;
   window.firebaseTeacherUid = 'YOmcS0HkFuVrZypsEPuxE1PPHNy2';
   
   console.log('✅ Firebase Realtime Database initialized successfully');
@@ -7918,11 +7922,20 @@ async function ensureFirebaseSession() {
 // ============================================================
 // STUDENT LOGIN
 // ============================================================
+let studentLoginAttemptCount = 0;
+let studentLoginBlockedUntil = 0;
+
 async function doStudentLogin() {
   const sel = document.getElementById('login-student-select');
-  const pin = document.getElementById('login-pin').value.trim();
+  const pin = document.getElementById('login-pin').value;
+  const now = Date.now();
+  if (studentLoginBlockedUntil > now) {
+    const seconds = Math.ceil((studentLoginBlockedUntil - now) / 1000);
+    toast('Terlalu banyak percobaan. Coba lagi dalam ' + seconds + ' detik.', 'error');
+    return;
+  }
   if (!sel.value) { toast('Pilih nama siswa terlebih dahulu','error'); return; }
-  if (!pin) { toast('Masukkan password','error'); return; }
+  if (pin.length === 0) { toast('Masukkan password','error'); return; }
   if (pin.length < 6) { toast('Password siswa minimal 6 karakter','error'); return; }
   if (!window.firebaseAuth || !window.firebaseAuthModules || !window.rtdb) {
     toast('Layanan login belum siap. Muat ulang halaman.', 'error');
@@ -7960,6 +7973,8 @@ async function doStudentLogin() {
     try { localStorage.setItem('currentStudentSession', JSON.stringify({ id: currentStudent.id })); } catch(e) {}
     await openJournalPage();
     await finishLoginProgress('Selamat datang, ' + (currentStudent.name || 'Siswa') + '!');
+    studentLoginAttemptCount = 0;
+    studentLoginBlockedUntil = 0;
     loginCompleted = true;
   } catch (error) {
     console.error('Student Firebase Authentication failed:', error);
@@ -7974,7 +7989,17 @@ async function doStudentLogin() {
     } else if (error.code === 'auth/user-not-found') {
       toast('Akun siswa belum dibuat di Firebase Authentication. Minta guru menyimpan ulang data siswa.', 'error');
     } else if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
+      studentLoginAttemptCount += 1;
+      if (studentLoginAttemptCount >= 5) {
+        studentLoginBlockedUntil = Date.now() + (5 * 60 * 1000);
+        studentLoginAttemptCount = 0;
+        toast('Terlalu banyak percobaan. Coba lagi setelah 5 menit.', 'error');
+        return;
+      }
       toast('Password tidak cocok dengan akun siswa Firebase.', 'error');
+    } else if (error.code === 'auth/too-many-requests') {
+      studentLoginBlockedUntil = Date.now() + (15 * 60 * 1000);
+      toast('Sistem sementara membatasi percobaan login. Coba lagi setelah beberapa menit.', 'error');
     } else {
       toast('Login Firebase gagal (' + (error.code || 'error') + '). Periksa koneksi atau Authentication.', 'error');
     }
@@ -9340,8 +9365,11 @@ async function openEditModal(id) {
   const passwordInput = document.getElementById('modal-student-pin');
   passwordInput.value = '';
   passwordInput.required = false;
-  document.getElementById('student-account-password-group').hidden = true;
-  document.getElementById('student-password-change-note').hidden = false;
+  document.getElementById('student-account-password-group').hidden = false;
+  document.getElementById('student-password-change-note').hidden = true;
+  passwordInput.placeholder = 'Kosongkan jika password tidak diubah';
+  document.getElementById('modal-student-pin-label').textContent =
+    'Password Baru Siswa (minimal 6 karakter)';
   document.getElementById('modal-student').classList.add('active');
 }
 
@@ -9399,19 +9427,34 @@ async function saveStudentModal() {
       };
     }
     
-    const synced = await saveStudentRecord(savedStudent, password);
+    const synced = await saveStudentRecord(savedStudent, id ? '' : password);
     if (synced) {
-      toast(id
-        ? (password ? 'Data siswa dan password berhasil diubah' : 'Data pahlawan berhasil diubah')
-        : 'Akun dan data siswa berhasil dibuat',
-      'success');
+      if (id && password) {
+        if (typeof window.resetStudentPasswordCallable !== 'function') {
+          throw new Error('Fungsi reset password belum siap.');
+        }
+        await window.resetStudentPasswordCallable({ studentId: id, newPassword: password });
+        toast('Data siswa dan password berhasil diubah', 'success');
+      } else {
+        toast(id ? 'Data siswa berhasil diubah' : 'Akun dan data siswa berhasil dibuat', 'success');
+      }
       closeStudentModal();
       renderStudents(document.getElementById('student-search').value);
       populateSelect();
     }
   } catch(e) {
     console.error('Error saving student:', e);
-    toast('Gagal menyimpan data siswa', 'error');
+    const callableMessage = e && e.message
+      ? e.message
+      : '';
+    const resetError = e && e.details && (e.details.message || e.details.code);
+    if (callableMessage.includes('Fungsi reset password belum siap')) {
+      toast('Fungsi reset password belum siap. Pastikan Cloud Function sudah dideploy.', 'error');
+    } else if (callableMessage || resetError) {
+      toast('Reset password gagal: ' + (resetError || callableMessage), 'error');
+    } else {
+      toast('Gagal menyimpan data siswa', 'error');
+    }
   } finally {
     hideLoading();
   }
