@@ -6826,6 +6826,7 @@ let CITY_NAME = teacherProfile.cityName;
 
 let currentStudent = null;
 let currentUserRole = null;
+let lastTeacherSyncError = null;
 let entryData = {};
 let currentPopupHabit = null;
 let deleteTargetId = null;
@@ -8797,35 +8798,62 @@ async function doTeacherLogin() {
 
   startLoginProgress();
   let loginCompleted = false;
+  let credential;
   try {
-    const { signInWithEmailAndPassword, signOut } = window.firebaseAuthModules;
-    const credential = await signInWithEmailAndPassword(window.firebaseAuth, email, pin);
-    if (credential.user.uid !== TEACHER_AUTH_UID) {
-      await signOut(window.firebaseAuth);
-      await ensureFirebaseSession();
-      toast('Akun ini tidak memiliki hak akses guru.', 'error');
-      return;
-    }
-    currentUserRole = 'teacher';
-    const synced = await forceSyncFromFirebase();
-    if (!synced) {
-      await signOut(window.firebaseAuth);
-      await ensureFirebaseSession();
-      currentUserRole = null;
-      toast('Gagal memuat data guru. Periksa koneksi dan Rules Firebase.', 'error');
-      return;
-    }
-    await setupRealTimeListeners();
-    showTeacherDashboard();
-    await finishLoginProgress('Selamat datang, Guru!');
-    loginCompleted = true;
+    const { signInWithEmailAndPassword } = window.firebaseAuthModules;
+    credential = await signInWithEmailAndPassword(window.firebaseAuth, email, pin);
   } catch (error) {
     console.error('Teacher Firebase Authentication failed:', error);
-    toast('Email atau password guru salah.', 'error');
+    const code = error && error.code ? error.code : '';
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+      toast('Email atau password guru salah.', 'error');
+    } else if (code === 'auth/network-request-failed') {
+      toast('Login gagal: koneksi ke Firebase terputus.', 'error');
+    } else {
+      toast('Login Firebase gagal: ' + (code || 'kesalahan tidak dikenal'), 'error');
+    }
+    hideLoading();
     return;
-  } finally {
-    if (!loginCompleted) hideLoading();
   }
+
+  const { signOut } = window.firebaseAuthModules;
+  if (credential.user.uid !== TEACHER_AUTH_UID) {
+    await signOut(window.firebaseAuth);
+    await ensureFirebaseSession();
+    toast('Akun ini tidak memiliki hak akses guru.', 'error');
+    hideLoading();
+    return;
+  }
+
+  currentUserRole = 'teacher';
+  const synced = await forceSyncFromFirebase();
+  if (!synced) {
+    await signOut(window.firebaseAuth);
+    await ensureFirebaseSession();
+    currentUserRole = null;
+    const syncError = lastTeacherSyncError || '';
+    const syncMessage = /permission_denied/i.test(syncError)
+      ? 'Gagal memuat data guru: Rules Firebase menolak akses. Periksa Rules database yang aktif.'
+      : /timed out/i.test(syncError)
+        ? 'Gagal memuat data guru: koneksi/database timeout. Periksa internet dan database Firebase.'
+        : 'Gagal memuat data guru: ' + (syncError || 'periksa koneksi dan Rules Firebase.');
+    console.error('Teacher data sync failed:', lastTeacherSyncError);
+    toast(syncMessage, 'error');
+    hideLoading();
+    return;
+  }
+
+  try {
+    await setupRealTimeListeners();
+  } catch (error) {
+    console.error('Teacher realtime listeners failed:', error);
+    toast('Data berhasil dimuat, tetapi listener realtime gagal: ' + (error.message || error.code || error), 'error');
+  }
+  showTeacherDashboard();
+  await finishLoginProgress('Selamat datang, Guru!');
+  loginCompleted = true;
+
+  if (!loginCompleted) hideLoading();
   const topbarTitle = document.querySelector('.teacher-topbar-title');
   if (topbarTitle) topbarTitle.textContent = 'DASBOARD GURU';
 
@@ -10149,9 +10177,11 @@ function stopRealTimeListeners() {
 
 // Force sync data dari Firebase
 async function forceSyncFromFirebase() {
+  lastTeacherSyncError = null;
   if (currentUserRole !== 'teacher' || !window.rtdb || !window.rtdbModules) {
     console.warn('⚠️ Sesi guru/Firebase tidak tersedia, skip sync');
     updateSyncStatus('OFFLINE', '#ef4444');
+    lastTeacherSyncError = 'Sesi guru/Firebase tidak tersedia';
     return false;
   }
 
@@ -10163,7 +10193,7 @@ async function forceSyncFromFirebase() {
     console.log('🔄 Force syncing semua data dari Firebase...');
     const snapshot = await withTimeout(
       get(child(dbRef, '/')),
-      5000,
+      15000,
       'Sinkronisasi data Firebase'
     );
     
@@ -10242,6 +10272,7 @@ async function forceSyncFromFirebase() {
     }
   } catch(e) {
     console.error('❌ Error force syncing:', e);
+    lastTeacherSyncError = (e && e.code ? e.code + ': ' : '') + (e && e.message ? e.message : String(e));
     return false;
   }
 }
