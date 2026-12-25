@@ -10082,6 +10082,8 @@ async function setupRealTimeListeners() {
   try {
     const { ref, onValue, query, orderByChild, startAt } = window.rtdbModules;
     const lastSync = localStorage.getItem('jurnal7kb-teacher-last-sync');
+    const hasFullBaseline = localStorage.getItem('jurnal7kb-teacher-full-baseline') === '1';
+    const useDeltaListeners = !!lastSync && hasFullBaseline && Object.keys(cachedJournals).length > 0;
     
     // Unsubscribe dari listener lama jika ada
     if (unsubStudents) unsubStudents();
@@ -10113,13 +10115,13 @@ async function setupRealTimeListeners() {
     });
     
     console.log('🔄 Memasang real-time listeners untuk students...');
-    const studentsListenerQuery = lastSync
+    const studentsListenerQuery = useDeltaListeners
       ? query(ref(window.rtdb, 'students'), orderByChild('updatedAt'), startAt(lastSync))
       : ref(window.rtdb, 'students');
     unsubStudents = onValue(studentsListenerQuery, (snap) => {
       const newStudents = buildStudentsArrayFromSnapshot(snap.val());
       console.log(`📥 Siswa diperbarui dari Firebase: ${newStudents.length} siswa`);
-      if (lastSync) {
+      if (useDeltaListeners) {
         const changedIds = new Set(newStudents.map(student => student.id));
         cachedStudents = [
           ...cachedStudents.filter(student => !changedIds.has(student.id)),
@@ -10150,7 +10152,7 @@ async function setupRealTimeListeners() {
     );
     
     console.log('🔄 Memasang real-time listeners untuk journals...');
-    const journalsListenerQuery = lastSync
+    const journalsListenerQuery = useDeltaListeners
       ? query(ref(window.rtdb, 'journals'), orderByChild('updatedAt'), startAt(lastSync))
       : ref(window.rtdb, 'journals');
     unsubJournals = onValue(journalsListenerQuery, (snap) => {
@@ -10158,7 +10160,7 @@ async function setupRealTimeListeners() {
       
       // Smart merge: jangan timpa data lokal yang lebih baru
       // Ini penting agar auto-save per kebiasaan tidak ditimpa oleh listener
-      const allKeys = new Set(lastSync
+      const allKeys = new Set(useDeltaListeners
         ? Object.keys(remoteJournals)
         : [...Object.keys(remoteJournals), ...Object.keys(cachedJournals)]);
       allKeys.forEach(key => {
@@ -10237,8 +10239,10 @@ async function forceSyncFromFirebase() {
     const { ref, get, child, query, orderByChild, startAt } = window.rtdbModules;
     const dbRef = ref(window.rtdb);
     const lastSyncKey = 'jurnal7kb-teacher-last-sync';
+    const fullBaselineKey = 'jurnal7kb-teacher-full-baseline';
     const lastSync = localStorage.getItem(lastSyncKey);
-    const isDeltaSync = !!lastSync;
+    const hasFullBaseline = localStorage.getItem(fullBaselineKey) === '1';
+    const isDeltaSync = !!lastSync && hasFullBaseline && Object.keys(cachedJournals).length > 0;
 
     console.log(isDeltaSync
       ? `🔄 Sinkronisasi delta sejak ${lastSync}`
@@ -10313,6 +10317,7 @@ async function forceSyncFromFirebase() {
     }
 
     localStorage.setItem(lastSyncKey, new Date().toISOString());
+    if (!isDeltaSync) localStorage.setItem(fullBaselineKey, '1');
     saveLocalCache();
     refreshActiveViews();
     updateSyncStatus('SYNCED', '#10b981');
