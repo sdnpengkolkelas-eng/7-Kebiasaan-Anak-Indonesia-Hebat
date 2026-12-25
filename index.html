@@ -6143,7 +6143,7 @@ select { -webkit-font-smoothing: antialiased; }
 <script type="module">
   // Import Firebase modules
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-  import { getDatabase, ref, set, get, child, remove, onValue, update, query, equalTo, orderByChild, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+  import { getDatabase, ref, set, get, child, remove, onValue, update, query, equalTo, orderByChild, startAt, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
   import {
     getAuth,
     onAuthStateChanged,
@@ -6182,7 +6182,7 @@ select { -webkit-font-smoothing: antialiased; }
 
   // Make RTDB available globally
   window.rtdb = db;
-  window.rtdbModules = { ref, set, get, child, remove, onValue, update, query, equalTo, orderByChild, serverTimestamp };
+  window.rtdbModules = { ref, set, get, child, remove, onValue, update, query, equalTo, orderByChild, startAt, serverTimestamp };
   window.firebaseAuth = auth;
   window.firebaseAuthModules = {
     onAuthStateChanged,
@@ -10076,7 +10076,8 @@ async function setupRealTimeListeners() {
   }
 
   try {
-    const { ref, onValue } = window.rtdbModules;
+    const { ref, onValue, query, orderByChild, startAt } = window.rtdbModules;
+    const lastSync = localStorage.getItem('jurnal7kb-teacher-last-sync');
     
     // Unsubscribe dari listener lama jika ada
     if (unsubStudents) unsubStudents();
@@ -10084,10 +10085,21 @@ async function setupRealTimeListeners() {
     if (unsubPasswordRequests) unsubPasswordRequests();
     
     console.log('🔄 Memasang real-time listeners untuk students...');
-    unsubStudents = onValue(ref(window.rtdb, 'students'), (snap) => {
+    const studentsListenerQuery = lastSync
+      ? query(ref(window.rtdb, 'students'), orderByChild('updatedAt'), startAt(lastSync))
+      : ref(window.rtdb, 'students');
+    unsubStudents = onValue(studentsListenerQuery, (snap) => {
       const newStudents = buildStudentsArrayFromSnapshot(snap.val());
       console.log(`📥 Siswa diperbarui dari Firebase: ${newStudents.length} siswa`);
-      cachedStudents = newStudents;
+      if (lastSync) {
+        const changedIds = new Set(newStudents.map(student => student.id));
+        cachedStudents = [
+          ...cachedStudents.filter(student => !changedIds.has(student.id)),
+          ...newStudents
+        ];
+      } else {
+        cachedStudents = newStudents;
+      }
       recapFiltersReady = false;
       saveLocalCache();
       renderPasswordChangeRequests();
@@ -10110,12 +10122,17 @@ async function setupRealTimeListeners() {
     );
     
     console.log('🔄 Memasang real-time listeners untuk journals...');
-    unsubJournals = onValue(ref(window.rtdb, 'journals'), (snap) => {
+    const journalsListenerQuery = lastSync
+      ? query(ref(window.rtdb, 'journals'), orderByChild('updatedAt'), startAt(lastSync))
+      : ref(window.rtdb, 'journals');
+    unsubJournals = onValue(journalsListenerQuery, (snap) => {
       const remoteJournals = snap.val() || {};
       
       // Smart merge: jangan timpa data lokal yang lebih baru
       // Ini penting agar auto-save per kebiasaan tidak ditimpa oleh listener
-      const allKeys = new Set([...Object.keys(remoteJournals), ...Object.keys(cachedJournals)]);
+      const allKeys = new Set(lastSync
+        ? Object.keys(remoteJournals)
+        : [...Object.keys(remoteJournals), ...Object.keys(cachedJournals)]);
       allKeys.forEach(key => {
         const remote = remoteJournals[key];
         const local = cachedJournals[key];
@@ -10187,89 +10204,89 @@ async function forceSyncFromFirebase() {
 
   try {
     updateSyncStatus('SYNCING', '#f59e0b');
-    const { ref, get, child } = window.rtdbModules;
+    const { ref, get, child, query, orderByChild, startAt } = window.rtdbModules;
     const dbRef = ref(window.rtdb);
-    
-    console.log('🔄 Force syncing semua data dari Firebase...');
-    const snapshot = await withTimeout(
-      get(child(dbRef, '/')),
-      15000,
+    const lastSyncKey = 'jurnal7kb-teacher-last-sync';
+    const lastSync = localStorage.getItem(lastSyncKey);
+    const isDeltaSync = !!lastSync;
+
+    console.log(isDeltaSync
+      ? `🔄 Sinkronisasi delta sejak ${lastSync}`
+      : '🔄 Sinkronisasi awal data guru...');
+
+    const studentsRequest = isDeltaSync
+      ? get(query(ref(window.rtdb, 'students'), orderByChild('updatedAt'), startAt(lastSync)))
+      : get(child(dbRef, 'students'));
+    const journalsRequest = isDeltaSync
+      ? get(query(ref(window.rtdb, 'journals'), orderByChild('updatedAt'), startAt(lastSync)))
+      : get(child(dbRef, 'journals'));
+    const [studentsSnapshot, journalsSnapshot, profileSnapshot] = await withTimeout(
+      Promise.all([studentsRequest, journalsRequest, get(child(dbRef, 'settings/teacherProfile'))]),
+      10000,
       'Sinkronisasi data Firebase'
     );
-    
-    if (snapshot.exists()) {
-      const data = snapshot.val();
-      
-      if (data && data.students) {
-        cachedStudents = buildStudentsArrayFromSnapshot(data.students);
-        console.log(`✅ Sync: ${cachedStudents.length} siswa dari Firebase`);
-      } else {
-        cachedStudents = [];
-      }
-      
-      if (data && data.journals) {
-        const remoteJournals = data.journals;
-        // Smart merge: jangan timpa data lokal yang lebih baru
-        const allKeys = new Set([...Object.keys(remoteJournals), ...Object.keys(cachedJournals)]);
-        allKeys.forEach(key => {
-          const remote = remoteJournals[key];
-          const local = cachedJournals[key];
-          
-          if (remote && !local) {
-            cachedJournals[key] = remote;
-          } else if (remote && local) {
-            const remoteTime = remote.updatedAt ? new Date(remote.updatedAt).getTime() : 0;
-            const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
-            if (remoteTime > localTime) {
-              cachedJournals[key] = remote;
-            }
-          } else if (!remote && local) {
-            const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
-            if (Date.now() - localTime > 60000) {
-              delete cachedJournals[key];
-            }
-          }
-        });
-        console.log(`📥 Sync: ${Object.keys(cachedJournals).length} jurnal dari Firebase (merged)`);
-      } else {
-        // Hanya clear jika yakin tidak ada lokal yang pending
-        if (Object.keys(cachedJournals).length === 0) {
-          cachedJournals = {};
-        }
-      }
-      
-      if (data && data.settings && data.settings.teacherProfile) {
-        const profile = data.settings.teacherProfile;
-        if (Object.prototype.hasOwnProperty.call(profile, 'teacherPin')) {
-          const { ref, remove } = window.rtdbModules;
-          await remove(ref(window.rtdb, 'settings/teacherProfile/teacherPin'));
-        }
-        teacherProfile = {
-          teacherName: profile.teacherName || teacherProfile.teacherName,
-          teacherNip: profile.teacherNip || teacherProfile.teacherNip,
-          schoolYear: profile.schoolYear || teacherProfile.schoolYear,
-          cityName: profile.cityName || teacherProfile.cityName
-        };
-        TEACHER_NAME = teacherProfile.teacherName;
-        TEACHER_NIP = teacherProfile.teacherNip;
-        SCHOOL_YEAR = teacherProfile.schoolYear;
-        CITY_NAME = teacherProfile.cityName;
-        console.log('✅ Teacher profile synced from Firebase');
-      }
-      
-      saveLocalCache();
-      refreshActiveViews();
-      updateSyncStatus('SYNCED', '#10b981');
-      return true;
+
+    const studentsData = studentsSnapshot.exists() ? (studentsSnapshot.val() || {}) : {};
+    const remoteJournals = journalsSnapshot.exists() ? (journalsSnapshot.val() || {}) : {};
+    const profile = profileSnapshot.exists() ? (profileSnapshot.val() || {}) : {};
+
+    if (isDeltaSync) {
+      const changedStudents = buildStudentsArrayFromSnapshot(studentsData);
+      const changedIds = new Set(changedStudents.map(student => student.id));
+      cachedStudents = [
+        ...cachedStudents.filter(student => !changedIds.has(student.id)),
+        ...changedStudents
+      ];
     } else {
-      console.log('ℹ️ Database Firebase kosong; guru dapat mulai mengisi data.');
-      cachedStudents = [];
-      cachedJournals = {};
-      saveLocalCache();
-      refreshActiveViews();
-      updateSyncStatus('SYNCED', '#10b981');
-      return true;
+      cachedStudents = buildStudentsArrayFromSnapshot(studentsData);
     }
+    console.log(`✅ Sync: ${cachedStudents.length} siswa dari Firebase`);
+      
+    // Smart merge: jangan timpa data lokal yang lebih baru
+    const allKeys = new Set([...Object.keys(remoteJournals), ...Object.keys(cachedJournals)]);
+    allKeys.forEach(key => {
+      const remote = remoteJournals[key];
+      const local = cachedJournals[key];
+      if (remote && !local) {
+        cachedJournals[key] = remote;
+      } else if (remote && local) {
+        const remoteTime = remote.updatedAt ? new Date(remote.updatedAt).getTime() : 0;
+        const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
+        if (remoteTime > localTime) cachedJournals[key] = remote;
+      } else if (!remote && local) {
+        const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
+        if (Date.now() - localTime > 60000) delete cachedJournals[key];
+      }
+    });
+    console.log(`📥 Sync: ${Object.keys(cachedJournals).length} jurnal dari Firebase (merged)`);
+
+    if (Object.keys(profile).length > 0) {
+      if (Object.prototype.hasOwnProperty.call(profile, 'teacherPin')) {
+        const { remove } = window.rtdbModules;
+        try {
+          await remove(ref(window.rtdb, 'settings/teacherProfile/teacherPin'));
+        } catch (removeError) {
+          console.warn('Teacher PIN legacy tidak dapat dihapus oleh Rules saat ini:', removeError);
+        }
+      }
+      teacherProfile = {
+        teacherName: profile.teacherName || teacherProfile.teacherName,
+        teacherNip: profile.teacherNip || teacherProfile.teacherNip,
+        schoolYear: profile.schoolYear || teacherProfile.schoolYear,
+        cityName: profile.cityName || teacherProfile.cityName
+      };
+      TEACHER_NAME = teacherProfile.teacherName;
+      TEACHER_NIP = teacherProfile.teacherNip;
+      SCHOOL_YEAR = teacherProfile.schoolYear;
+      CITY_NAME = teacherProfile.cityName;
+      console.log('✅ Teacher profile synced from Firebase');
+    }
+
+    localStorage.setItem(lastSyncKey, new Date().toISOString());
+    saveLocalCache();
+    refreshActiveViews();
+    updateSyncStatus('SYNCED', '#10b981');
+    return true;
   } catch(e) {
     console.error('❌ Error force syncing:', e);
     lastTeacherSyncError = (e && e.code ? e.code + ': ' : '') + (e && e.message ? e.message : String(e));
