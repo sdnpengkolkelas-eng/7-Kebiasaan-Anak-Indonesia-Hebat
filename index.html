@@ -7977,7 +7977,7 @@ async function doStudentLogin() {
     studentLoginBlockedUntil = 0;
     loginCompleted = true;
   } catch (error) {
-    console.error('Student Firebase Authentication failed:', error);
+    console.error('Student login failed:', error);
     if (firebaseSignInSucceeded) {
       try {
         await window.firebaseAuthModules.signOut(window.firebaseAuth);
@@ -7986,9 +7986,12 @@ async function doStudentLogin() {
         console.error('Could not restore anonymous session after student login failure:', signOutError);
       }
       toast('Password diterima Firebase, tetapi izin data siswa belum cocok. Guru perlu memasangkan ulang akun siswa.', 'error');
-    } else if (error.code === 'auth/user-not-found') {
-      toast('Akun siswa belum dibuat di Firebase Authentication. Minta guru menyimpan ulang data siswa.', 'error');
-    } else if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
+    } else if (
+      error.code === 'auth/user-not-found' ||
+      error.code === 'auth/invalid-credential' ||
+      error.code === 'auth/wrong-password' ||
+      error.code === 'auth/invalid-login-credentials'
+    ) {
       studentLoginAttemptCount += 1;
       if (studentLoginAttemptCount >= 5) {
         studentLoginBlockedUntil = Date.now() + (5 * 60 * 1000);
@@ -7996,12 +7999,14 @@ async function doStudentLogin() {
         toast('Terlalu banyak percobaan. Coba lagi setelah 5 menit.', 'error');
         return;
       }
-      toast('Password tidak cocok dengan akun siswa Firebase.', 'error');
+      toast(error.code === 'auth/user-not-found'
+        ? 'Akun siswa belum dibuat. Minta guru menyimpan ulang data siswa.'
+        : 'Password atau akun siswa tidak cocok.', 'error');
     } else if (error.code === 'auth/too-many-requests') {
       studentLoginBlockedUntil = Date.now() + (15 * 60 * 1000);
       toast('Sistem sementara membatasi percobaan login. Coba lagi setelah beberapa menit.', 'error');
     } else {
-      toast('Login Firebase gagal (' + (error.code || 'error') + '). Periksa koneksi atau Authentication.', 'error');
+      toast('Login gagal (' + (error.code || 'error') + '). Periksa koneksi atau layanan login.', 'error');
     }
   } finally {
     if (!loginCompleted) hideLoading();
