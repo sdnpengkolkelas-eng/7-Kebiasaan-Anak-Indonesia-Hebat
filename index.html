@@ -10180,13 +10180,8 @@ async function setupRealTimeListeners() {
           }
           // else: local lebih baru, pertahankan data lokal
         } else if (!remote && local) {
-          // Lokal ada tapi remote tidak
-          const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
-          if (Date.now() - localTime > 60000) {
-            // Lebih dari 1 menit lalu, kemungkinan dihapus dari server
-            delete cachedJournals[key];
-          }
-          // else: baru dibuat lokal, pertahankan
+          // Pertahankan cache lokal. Penghapusan remote hanya boleh terjadi lewat
+          // aksi hapus jurnal yang juga menghapus cache secara eksplisit.
         }
       });
       
@@ -10254,15 +10249,25 @@ async function forceSyncFromFirebase() {
     const journalsRequest = isDeltaSync
       ? get(query(ref(window.rtdb, 'journals'), orderByChild('updatedAt'), startAt(lastSync)))
       : get(child(dbRef, 'journals'));
-    const [studentsSnapshot, journalsSnapshot, profileSnapshot] = await withTimeout(
-      Promise.all([studentsRequest, journalsRequest, get(child(dbRef, 'settings/teacherProfile'))]),
-      10000,
+    const [studentsResult, journalsResult, profileResult] = await withTimeout(
+      Promise.allSettled([studentsRequest, journalsRequest, get(child(dbRef, 'settings/teacherProfile'))]),
+      30000,
       'Sinkronisasi data Firebase'
     );
 
+    if (studentsResult.status !== 'fulfilled') {
+      throw studentsResult.reason;
+    }
+    if (journalsResult.status !== 'fulfilled') {
+      throw journalsResult.reason;
+    }
+
+    const studentsSnapshot = studentsResult.value;
+    const journalsSnapshot = journalsResult.value;
+    const profileSnapshot = profileResult.status === 'fulfilled' ? profileResult.value : null;
     const studentsData = studentsSnapshot.exists() ? (studentsSnapshot.val() || {}) : {};
     const remoteJournals = journalsSnapshot.exists() ? (journalsSnapshot.val() || {}) : {};
-    const profile = profileSnapshot.exists() ? (profileSnapshot.val() || {}) : {};
+    const profile = profileSnapshot && profileSnapshot.exists() ? (profileSnapshot.val() || {}) : {};
 
     if (isDeltaSync) {
       const changedStudents = buildStudentsArrayFromSnapshot(studentsData);
@@ -10288,8 +10293,8 @@ async function forceSyncFromFirebase() {
         const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
         if (remoteTime > localTime) cachedJournals[key] = remote;
       } else if (!remote && local) {
-        const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
-        if (Date.now() - localTime > 60000) delete cachedJournals[key];
+        // Pertahankan cache lokal; jangan menganggap snapshot parsial sebagai
+        // bukti bahwa data perlu dihapus.
       }
     });
     console.log(`📥 Sync: ${Object.keys(cachedJournals).length} jurnal dari Firebase (merged)`);
