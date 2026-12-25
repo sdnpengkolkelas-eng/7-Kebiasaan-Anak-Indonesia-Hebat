@@ -7758,6 +7758,9 @@ async function checkForAppUpdate() {
 }
 
 function showPage(id) {
+  if (id !== 'page-teacher' && typeof stopRealTimeListeners === 'function') {
+    stopRealTimeListeners();
+  }
   const pages = ['page-opening','page-login','page-journal','page-teacher'];
   pages.forEach(pid=>{
     const el = document.getElementById(pid);
@@ -10035,6 +10038,7 @@ async function generatePDF() {
 let unsubStudents = null;
 let unsubJournals = null;
 let unsubPasswordRequests = null;
+let unsubTeacherProfile = null;
 let unsubStudentPasswordRequest = null;
 let cachedPasswordChangeRequests = {};
 let syncStatusTimeout = null;
@@ -10083,6 +10087,30 @@ async function setupRealTimeListeners() {
     if (unsubStudents) unsubStudents();
     if (unsubJournals) unsubJournals();
     if (unsubPasswordRequests) unsubPasswordRequests();
+    if (unsubTeacherProfile) unsubTeacherProfile();
+
+    unsubTeacherProfile = onValue(ref(window.rtdb, 'settings/teacherProfile'), snap => {
+      const profile = snap.val() || {};
+      if (!Object.keys(profile).length) return;
+      teacherProfile = {
+        teacherName: profile.teacherName || teacherProfile.teacherName,
+        teacherNip: profile.teacherNip || teacherProfile.teacherNip,
+        schoolYear: profile.schoolYear || teacherProfile.schoolYear,
+        cityName: profile.cityName || teacherProfile.cityName
+      };
+      TEACHER_NAME = teacherProfile.teacherName;
+      TEACHER_NIP = teacherProfile.teacherNip;
+      SCHOOL_YEAR = teacherProfile.schoolYear;
+      CITY_NAME = teacherProfile.cityName;
+      localStorage.setItem('teacherName', TEACHER_NAME);
+      localStorage.setItem('teacherNip', TEACHER_NIP);
+      localStorage.setItem('schoolYear', SCHOOL_YEAR);
+      localStorage.setItem('cityName', CITY_NAME);
+      saveLocalCache();
+      refreshActiveViews();
+    }, error => {
+      console.error('❌ Error listening to teacher profile:', error);
+    });
     
     console.log('🔄 Memasang real-time listeners untuk students...');
     const studentsListenerQuery = lastSync
@@ -10186,9 +10214,11 @@ function stopRealTimeListeners() {
   if (unsubStudents) unsubStudents();
   if (unsubJournals) unsubJournals();
   if (unsubPasswordRequests) unsubPasswordRequests();
+  if (unsubTeacherProfile) unsubTeacherProfile();
   unsubStudents = null;
   unsubJournals = null;
   unsubPasswordRequests = null;
+  unsubTeacherProfile = null;
   cachedPasswordChangeRequests = {};
 }
 
